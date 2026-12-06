@@ -69,6 +69,15 @@ class LangBotAPIProxy:
             )
         return self._workspace_proxy
 
+    @property
+    def schedules(self):
+        """Installation-scoped scheduled-task operations."""
+        if not hasattr(self, "_schedules_proxy"):
+            from .scheduled_tasks import ScheduledTasksProxy
+
+            self._schedules_proxy = ScheduledTasksProxy(self.workspace)
+        return self._schedules_proxy
+
     async def _reasoning_payload(self, level: ReasoningLevel | None) -> dict[str, Any]:
         """Keep legacy calls unchanged and reject unsupported explicit options."""
         if level is None:
@@ -250,8 +259,12 @@ class LangBotAPIProxy:
         )["version"]
 
     @run_scoped
-    async def get_bots(self) -> list[str]:
-        """Get all bots"""
+    async def get_bots(self) -> list[dict[str, Any]]:
+        """Get all bots of the Workspace.
+
+        Each item is a bot dict (``uuid``, ``name``, ``adapter``, ``enable``,
+        ...; adapter secrets excluded), not a bare UUID string.
+        """
         return (
             await self.plugin_runtime_handler.call_action(
                 PluginToRuntimeAction.GET_BOTS, {}
